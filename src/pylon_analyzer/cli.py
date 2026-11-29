@@ -1,5 +1,6 @@
 # https://click.palletsprojects.com/en/stable/
 import click
+import json
 from pathlib import Path
 from pylon_analyzer.rules.registry import ALL_RULES
 from pylon_analyzer.ai.providers import get_provider
@@ -12,7 +13,7 @@ def find_python_files(filepath: str) -> list[Path]:
     p = Path(filepath)
     # check if path is valid
     if not p.exists():
-        click.echo(f"{filepath} is not a valid directory.")
+        click.echo(f"{filepath} is not a valid directory.", err=True)
         return []
 
     if p.is_file() and p.suffix == ".py":
@@ -43,10 +44,12 @@ def get_snippet(filepath: Path, finding_line, margin = 25) -> str:
 @click.argument("filepath")
 @click.option("--explain", is_flag=True, help="Generate LLM explanations for each finding, using surrounding context.") # explain flag calls LLM layer
 @click.option("--provider", default="ollama", help="LLM provider for --explain: ollama (local, included), anthropic (requires [anthropic] extra), openai (requires [openai] extra), google (requires [google-genai] extra)")
-def check(filepath, explain, provider):
+@click.option("--format", "output_format", type=click.Choice(["text", "json"]), default="text", show_default=True, help="Output format for findings.")
+def check(filepath, explain, provider, output_format):
     """Run all Pylon validation rules on the specified Python file or directory and print findings with LLM insight if explaining."""
     files = find_python_files(filepath)
-    click.echo(f"Validating {len(files)} file(s)...")
+    if output_format == "text":
+        click.echo(f"Validating {len(files)} file(s)...")
     
     try:
         llm = get_provider(provider) if explain else None # dont fill if not explaining. here rather than in 'if explain' so it isnt recomputed
@@ -61,6 +64,23 @@ def check(filepath, explain, provider):
             for finding in findings:
                 all_findings.append((file, finding)) # returning a zipped tuple for later report
             
+
+    if output_format == "json":
+        records = []
+        for file, finding in sorted(all_findings, key=lambda pair: (str(pair[0]), pair[1].line)):
+            record = {
+                "file": str(file), "line": finding.line, "rule_id": finding.rule_id,
+                "message": finding.message, "id": finding.id,
+            }
+            if explain:
+                record["explanation"] = explain_finding(
+                    finding, get_snippet(file, finding.line), llm
+                )
+            records.append(record)
+        click.echo(json.dumps({"files_scanned": len(files), "findings": records}))
+        if records:
+            raise SystemExit(1)
+        return
 
     if not all_findings: # if all_findings == []
         click.echo("No issues found! :)")
