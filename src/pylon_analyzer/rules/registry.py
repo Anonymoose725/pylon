@@ -15,3 +15,13 @@ ALL_RULES = [
     find_shadowed_functions,
     find_shadowed_builtins
 ]
+
+RULES_BY_ID = {
+    "bare-except": find_bare_excepts,
+    "unused-import": find_unused_imports,
+    "mutable-default": find_mutable_defaults,
+    "wildcard-import": find_wildcard_imports,
+    "improper-compares": find_improper_compares,
+    "shadowed-function": find_shadowed_functions,
+    "shadowed-builtin": find_shadowed_builtins,
+}
