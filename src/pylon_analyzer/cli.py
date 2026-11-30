@@ -1,7 +1,7 @@
 # https://click.palletsprojects.com/en/stable/
 import click
 from pathlib import Path
-from pylon_analyzer.rules.registry import ALL_RULES
+from pylon_analyzer.rules.registry import ALL_RULES, RULES_BY_ID
 from pylon_analyzer.ai.providers import get_provider
 from pylon_analyzer.ai.explain import explain_finding
 from dotenv import load_dotenv, find_dotenv
@@ -43,8 +43,21 @@ def get_snippet(filepath: Path, finding_line, margin = 25) -> str:
 @click.argument("filepath")
 @click.option("--explain", is_flag=True, help="Generate LLM explanations for each finding, using surrounding context.") # explain flag calls LLM layer
 @click.option("--provider", default="ollama", help="LLM provider for --explain: ollama (local, included), anthropic (requires [anthropic] extra), openai (requires [openai] extra), google (requires [google-genai] extra)")
-def check(filepath, explain, provider):
+@click.option("--rule", "rule_ids", multiple=True, help="Run only these rule IDs (repeat or separate IDs with commas).")
+def check(filepath, explain, provider, rule_ids):
     """Run all Pylon validation rules on the specified Python file or directory and print findings with LLM insight if explaining."""
+    selected = []
+    for group in rule_ids:
+        for value in group.split(","):
+            rule_id = value.strip()
+            if rule_id not in RULES_BY_ID:
+                raise click.BadParameter(
+                    f"unknown rule {rule_id!r}. Available rules: " + ", ".join(RULES_BY_ID),
+                    param_hint="--rule",
+                )
+            if rule_id not in selected:
+                selected.append(rule_id)
+    rules = [RULES_BY_ID[rule_id] for rule_id in selected] if selected else ALL_RULES
     files = find_python_files(filepath)
     click.echo(f"Validating {len(files)} file(s)...")
     
@@ -55,7 +68,7 @@ def check(filepath, explain, provider):
     
     all_findings = []
     for file in files:
-        for rule in ALL_RULES:
+        for rule in rules:
             # need source file as well as the finding
             findings = rule(str(file))
             for finding in findings:

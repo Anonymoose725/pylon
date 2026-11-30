@@ -163,3 +163,9 @@ Validated against 5 actively maintained production codebases to confirm the tool
 1. Implement the roadmap rules listed above!
 2. Implement a --fat flag that assumes a user is testing on a large number of files/repos, compacting the large list of findings into a more digestible (and collapsible?) format, potentially outside the CLI
 3. Add a false-positive flagging mechanism to the CLI, so users can mark findings as false positives, with and without having seen an `--explain` explanation first. This is the basis for measuring whether the LLM layer's context genuinely reduces false-positive flags in practice
+### Selecting rules
+
+Use `pylon src/ --rule bare-except` to run one rule, or
+`pylon src/ --rule bare-except,unused-import` for several. The option can also
+be repeated. Duplicate IDs run once; invalid IDs exit with a list of available
+rules. Omitting `--rule` runs every registered rule.
