@@ -1,6 +1,30 @@
 from pylon_analyzer.rules.improper_compare_keyword_const import find_improper_compares
 from pylon_analyzer.rules.base import Finding
 from test_util import create_test_file
+import pytest
+
+
+@pytest.mark.parametrize("source, operators", [
+    ("left < middle == None", ["=="]),
+    ("left is middle != False", ["!="]),
+    ("left == middle == True", ["=="]),
+    ("left == None != right", ["==", "!="]),
+    ("None == left == right", ["=="]),
+    ("left == middle is None", []),
+    ("left is None == right", ["=="]),
+    ("left == middle != 5", []),
+    ("left < middle is not None", []),
+])
+def test_each_adjacent_comparison_is_checked(tmp_path, source, operators):
+    file = create_test_file(tmp_path, source)
+    assert find_improper_compares(str(file)) == [
+        Finding(
+            rule_id="improper-compares",
+            message=f"Improper comparison using operator '{operator}' with keyword constant in line 1",
+            line=1,
+        )
+        for operator in operators
+    ]
 
 
 def test_improper_expr_with_eq(tmp_path):

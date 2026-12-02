@@ -10,14 +10,13 @@ def find_improper_compares(filepath: str) -> list[Finding]:
     result = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Compare):
-            compare_node_left = node.left
-            compare_node_ops = node.ops[0]
-            compare_node_right = node.comparators[0]
-            if isValidConst(compare_node_right) or isValidConst(compare_node_left):
-                if isinstance(compare_node_ops, (ast.Eq, ast.NotEq)):
+            operands = [node.left, *node.comparators]
+            for left, operator, right in zip(operands, node.ops, operands[1:]):
+                if (isinstance(operator, (ast.Eq, ast.NotEq))
+                        and (isValidConst(left) or isValidConst(right))):
                     result.append(Finding(
                         rule_id="improper-compares",
-                        message=f"Improper comparison using operator '{'!=' if isinstance(compare_node_ops, ast.NotEq) else '=='}' with keyword constant in line {node.lineno}",
+                        message=f"Improper comparison using operator '{'!=' if isinstance(operator, ast.NotEq) else '=='}' with keyword constant in line {node.lineno}",
                         line=node.lineno
                     ))
 
