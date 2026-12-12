@@ -45,7 +45,7 @@ def get_snippet(filepath: Path, finding_line, margin = 25) -> str:
 @click.argument("filepath")
 @click.option("--explain", "--exp", is_flag=True, help="Generate LLM explanations for each finding, using surrounding context.") # explain flag calls LLM layer
 @click.option("--provider", "--llm", default="ollama", help="LLM provider for --explain: ollama (local, included), anthropic (requires [anthropic] extra), openai (requires [openai] extra), google (requires [google-genai] extra)")
-@click.option("--exclude", multiple=True, help="Selection of rules to exclude from investigation, listed by ID. To list available rules, do `pylon ")
+@click.option("--exclude", multiple=True, help="Selection of rules to exclude from investigation, listed by ID. To list available rules, do `pylon TODO")
 def check(filepath, explain, provider, exclude):
     """
     Run validation rules on the specified Python file or directory and print findings with LLM insight if explaining.
@@ -54,6 +54,7 @@ def check(filepath, explain, provider, exclude):
     filepath:       path/to/files
     explain:        is_flag, whether to explain or not (True by default)
     provider:       provider of choice for LLM use (ollama by default)
+    exlude:         tuple of rules by ID to exclude
     
     Outputs
     click command using the decorated function check() as a callback
@@ -66,7 +67,10 @@ def check(filepath, explain, provider, exclude):
     except (ValueError, ImportError) as e:
         raise click.ClickException(str(e)) # carry raise as a click exception
     
-    rules_to_check = ALL_RULES - set(exclude)# click passes a tuple
+    rules_to_check = ALL_RULES - set(exclude) # click passes a tuple
+    # TODO:
+    # validate set of rules to exclude, throw an error if the rule doesnt exist
+    # finish help hint for --exclude flag
     
     all_findings = []
     for file in files:
