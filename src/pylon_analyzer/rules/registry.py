@@ -6,7 +6,7 @@ from pylon_analyzer.rules.improper_compare_keyword_const import find_improper_co
 from pylon_analyzer.rules.shadowed_functions import find_shadowed_functions
 from pylon_analyzer.rules.shadowed_builtins import find_shadowed_builtins
 
-ALL_RULES = [
+ALL_RULES = {
     find_bare_excepts,
     find_unused_imports,
     find_mutable_defaults,
@@ -14,4 +14,4 @@ ALL_RULES = [
     find_improper_compares,
     find_shadowed_functions,
     find_shadowed_builtins
-]
+}

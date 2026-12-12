@@ -1,5 +1,7 @@
 # https://click.palletsprojects.com/en/stable/
 import click
+import shutil
+import textwrap
 from pathlib import Path
 from pylon_analyzer.rules.registry import ALL_RULES
 from pylon_analyzer.ai.providers import get_provider
@@ -41,10 +43,21 @@ def get_snippet(filepath: Path, finding_line, margin = 25) -> str:
 
 @click.command()
 @click.argument("filepath")
-@click.option("--explain", is_flag=True, help="Generate LLM explanations for each finding, using surrounding context.") # explain flag calls LLM layer
-@click.option("--provider", default="ollama", help="LLM provider for --explain: ollama (local, included), anthropic (requires [anthropic] extra), openai (requires [openai] extra), google (requires [google-genai] extra)")
-def check(filepath, explain, provider):
-    """Run all Pylon validation rules on the specified Python file or directory and print findings with LLM insight if explaining."""
+@click.option("--explain", "--exp", is_flag=True, help="Generate LLM explanations for each finding, using surrounding context.") # explain flag calls LLM layer
+@click.option("--provider", "--llm", default="ollama", help="LLM provider for --explain: ollama (local, included), anthropic (requires [anthropic] extra), openai (requires [openai] extra), google (requires [google-genai] extra)")
+@click.option("--exclude", multiple=True, help="Selection of rules to exclude from investigation, listed by ID. To list available rules, do `pylon ")
+def check(filepath, explain, provider, exclude):
+    """
+    Run validation rules on the specified Python file or directory and print findings with LLM insight if explaining.
+    
+    Inputs
+    filepath:       path/to/files
+    explain:        is_flag, whether to explain or not (True by default)
+    provider:       provider of choice for LLM use (ollama by default)
+    
+    Outputs
+    click command using the decorated function check() as a callback
+    """
     files = find_python_files(filepath)
     click.echo(f"Validating {len(files)} file(s)...")
     
@@ -53,9 +66,11 @@ def check(filepath, explain, provider):
     except (ValueError, ImportError) as e:
         raise click.ClickException(str(e)) # carry raise as a click exception
     
+    rules_to_check = ALL_RULES - set(exclude)# click passes a tuple
+    
     all_findings = []
     for file in files:
-        for rule in ALL_RULES:
+        for rule in rules_to_check:
             # need source file as well as the finding
             findings = rule(str(file))
             for finding in findings:
@@ -63,7 +78,7 @@ def check(filepath, explain, provider):
             
 
     if not all_findings: # if all_findings == []
-        click.echo("No issues found! :)")
+        click.secho("No issues found! :)", fg="green")
         return
     
     else: # all_findings != []
@@ -74,8 +89,15 @@ def check(filepath, explain, provider):
                 source_snippet = get_snippet(file, finding.line) # helper
             
                 explanation = explain_finding(finding, source_snippet, llm)
-                click.echo(f"   --> {explanation}")
-        
+                format_explanation = textwrap.fill(
+                    explanation,
+                    width=shutil.get_terminal_size((80, 20)).columns, # get terminal width, with fallback of 80 columns,
+                    initial_indent="  --> ",
+                    subsequent_indent="      "
+                )
+                
+                click.secho(f"{format_explanation}\n", fg="bright_green", italic=True)
+                
     raise SystemExit(1)
 
 if __name__ == "__main__":
