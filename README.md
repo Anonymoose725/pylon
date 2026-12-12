@@ -25,23 +25,45 @@ Built in collaboration with [Soham200613](https://github.com/Soham200613) and [G
 - **Deeply nested code (high cyclomatic complexity)**: functions with many nested `if`/`for`/`while`/`try` blocks are hard to read and test. Requires tracking nesting depth/branch count while walking, rather than matching a single node type.
 - **Redefining function in same scope**: functions that are later redefined in the same scope silently shadow, hinting to dead code
 - **Format-string arg count mismatch**: `%` operator and `logging` calls with a mismatch in the number of format requests and args supplied
+- many more to find!
 
 ## LLM layer
 
 Passing `--explain` sends each finding, along with its surrounding source code, to an LLM for a short, specific judgment on whether it's a genuine issue or a likely false positive. This is deliberately kept separate from the deterministic rule engine: rules encode patterns worth hard-coding that have few special deliberate cases, while the LLM layer handles judgment calls that don't generalize cleanly into a fixed rule. For example, correctly identifying that an unused `from __future__ import annotations` import is not actually dead code, despite never appearing as a referenced name in its respective file.
 
-Supports multiple providers behind a shared interface — local models via [ollama](https://ollama.com) for fast, free iteration, or Anthropic/OpenAI for production-quality explanations:
+Supports multiple providers behind a shared interface, local models via [ollama](https://ollama.com) for fast, free iteration, or Anthropic/OpenAI for production-quality explanations:
 
 ```bash
 pylon path/to/file.py --explain --provider ollama   # default
 pylon path/to/file.py --explain --provider anthropic
 pylon path/to/file.py --explain --provider openai
+pylon path/to/file.py --explain --provider google
 pylon path/to/file.py --explain # will use default ollama qwen2.5:7b-coder
 ```
 
 Note that users of OpenAI/Anthropic models should configure their API keys by following the [Configuration section](#-configuration-set-up-environment-variables) above.
 
-## Installation, in current non-published state from source code
+## Installation, as PyPI package
+
+
+Plain installation without external provider support ie. Ollama only
+```bash
+pip install pylon-analyzer
+```
+
+To install specific or all providers, 
+```bash
+# Just Anthropic
+pip install "pylon-analyzer[anthropic]"
+# Just OpenAI
+pip install "pylon-analyzer[openai]"
+# Just Google
+pip install "pylon-analyzer[google]"
+# Full provider support
+pip install "pylon-analyzer[llm-all]"
+```
+
+## Installation, from source
 
 ```bash
 git clone https://github.com/Anonymoose725/pylon.git
@@ -67,9 +89,11 @@ pip install -e ".[llm-all]"
 pip install -e ".[openai]"
 # Just Anthropic  
 pip install -e ".[anthropic]"
+# Just Google
+pip install -e ".[google-genai]"
 ```
 
-## ⚠️ Configuration: Set Up Environment Variables
+## Configuration: Set Up Environment Variables
 
 **After installation**, you'll need to configure environment variables for LLM API access:
 
@@ -88,8 +112,6 @@ pip install -e ".[anthropic]"
    ```bash
    source .env  # Linux/mac, or .venv\Scripts\activate.ps1 for Windows
    ```
-
-> **Note**: `.env` is typically added to `.gitignore` to prevent committing sensitive API keys. Use `.env.local` as a template and always edit `.env` in your local environment.
 
 ## Detailed setup, for contributors
 
@@ -134,11 +156,10 @@ Validated against 5 actively maintained production codebases to confirm the tool
 - **Correctly identified a genuine bare-except anti-pattern** in Flask's core WSGI dispatch logic (`app.py`), then refined the rule to distinguish safe catch-and-reraise handlers from true error suppression via AST-level exception analysis
 - **Processes ~365 files/sec** (Django) and remains performant on dense, large codebases (~83 files/sec on NumPy's 260K-line source tree due to larger file sizes)
 - Every rule is covered by positive *and* negative test cases (`pytest`) — proving each rule catches real issues without false-flagging safe, idiomatic code
-
+- Uploaded to PyPI, where now users can 'pip install pylon-analyzer' on any system!
 
 ## Roadmap
 
 1. Implement the roadmap rules listed above!
 2. Implement a --fat flag that assumes a user is testing on a large number of files/repos, compacting the large list of findings into a more digestible (and collapsible?) format, potentially outside the CLI
 3. Add a false-positive flagging mechanism to the CLI, so users can mark findings as false positives, with and without having seen an `--explain` explanation first. This is the basis for measuring whether the LLM layer's context genuinely reduces false-positive flags in practice
-4. Publish to PyPI under a distinct package name (`pylon`/`pylon-cli` are already taken)
