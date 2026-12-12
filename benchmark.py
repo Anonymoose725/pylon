@@ -1,7 +1,7 @@
 import time
 from pathlib import Path
-from cli import find_python_files
-from rules.registry import ALL_RULES
+from pylon_analyzer.cli import find_python_files
+from pylon_analyzer.rules.registry import ALL_RULES
 
 # point to respective source folders for each repo only, so we exclude things like setup .py scripts
 REPOS = {
