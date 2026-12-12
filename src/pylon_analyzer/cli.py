@@ -71,6 +71,8 @@ def check(filepath, explain, provider, exclude):
     # TODO:
     # validate set of rules to exclude, throw an error if the rule doesnt exist
     # finish help hint for --exclude flag
+    # from rich.console import Console, pip install rich
+    # add rich spinning busy so the user can see clearly that processes are happening
     
     all_findings = []
     for file in files:
